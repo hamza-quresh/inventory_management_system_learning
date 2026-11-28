@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 from database import Base, SessionLocal, engine, get_db
 
 from models import Categories, Products, Suppliers
-from pydantic_model import CategoryCreate, ProductCreate, SupplierCreate
+from pydantic_model import (
+    CategoryCreate,
+    ProductCreate,
+    ProductOut,
+    SupplierCreate,
+    SupplierOut,
+)
 
 Base.metadata.create_all(bind=engine)
 
@@ -33,7 +39,7 @@ def get_categories(db: Session = Depends(get_db)):
     return categories
 
 
-@app.post("/products/{category_id}/{supplier_id}")
+@app.post("/products/{category_id}/{supplier_id}", response_model=ProductOut)
 def create_a_new_product(
     category_id: int,
     supplier_id: int,
@@ -49,10 +55,10 @@ def create_a_new_product(
     db.commit()
     db.refresh(new_product)
 
-    return {"Created a new product under the category"}
+    return new_product
 
 
-@app.post("/create/supplier")
+@app.post("/create/supplier", response_model=SupplierOut, status_code=201)
 def create_supplier(supplier: SupplierCreate, db: Session = Depends(get_db)):
 
     supply = Suppliers(**supplier.model_dump())  # pyright: ignore[reportCallIssue]
@@ -60,6 +66,8 @@ def create_supplier(supplier: SupplierCreate, db: Session = Depends(get_db)):
     db.add(supply)
     db.commit()
     db.refresh(supply)
+
+    return supply
 
 
 @app.get("/product/{category_id}/{supplier_id}")
